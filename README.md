@@ -48,13 +48,13 @@ docker compose logs -f frontend backend database
 
 These credentials are for the existing local test database only. They are not created automatically for a fresh database.
 
-| Role | Username |
-| --- | --- |
-| Admin | `admin` |
-| Supervisor | `demo.supervisor.1` |
-| Supervisor | `demo.supervisor.2` |
-| Worker | `demo.worker.1` |
-| Worker | `demo.worker.2` |
+| Role | Username | Password |
+| --- | --- | ---|
+| Admin | `admin` | `12345678` |
+| Supervisor | `demo.supervisor.1` | `12345678` |
+| Supervisor | `demo.supervisor.2` | `12345678` |
+| Worker | `demo.worker.1` | `12345678` |
+| Worker | `demo.worker.2` | `12345678` |
 
 Test passwords are not stored in the repository. Set them locally and never reuse test credentials for production accounts.
 
