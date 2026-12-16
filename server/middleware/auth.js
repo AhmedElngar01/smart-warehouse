@@ -16,7 +16,7 @@ async function auth(req, res, next) {
     );
     if (!rows.length || !rows[0].active) throw httpError(401, 'Account is inactive');
     req.user = rows[0];
-    if (req.user.must_change_password && !req.path.endsWith('/change-password') && !req.path.endsWith('/me')) {
+    if (Number(req.user.must_change_password) === 1 && !req.path.endsWith('/change-password') && !req.path.endsWith('/me')) {
       throw httpError(403, 'Password change required', 'PASSWORD_CHANGE_REQUIRED');
     }
     next();
@@ -32,7 +32,6 @@ function requireRole(...roles) {
 
 function assertWarehouseAccess(req, warehouseId, mode = 'read') {
   if (req.user.role === 'admin') return;
-  if (req.user.role === 'worker' && mode !== 'read') throw httpError(403, 'Forbidden');
   if (req.user.warehouse_id !== Number(warehouseId)) throw httpError(403, 'Forbidden');
 }
 

@@ -1,6 +1,7 @@
 import { useEffect,useState } from 'react';
 import { api } from '../../api/client';
 import { ErrorBox } from '../../components/Common';
+import { usePolling } from '../../usePolling';
 
 export default function Employees(){
  const [rows,setRows]=useState([]),[warehouses,setWarehouses]=useState([]),[form,setForm]=useState({full_name:'',warehouse_id:''}),[message,setMessage]=useState(''),[error,setError]=useState('');
@@ -10,7 +11,8 @@ export default function Employees(){
    setRows(await api('/users'));
    setWarehouses(await api('/warehouses'));
  }
- useEffect(()=>{load()},[]);
+ useEffect(()=>{load().catch(e=>setError(e.message))},[]);
+ usePolling(load,e=>setError(e.message),5000);
 
  async function create(e){
    e.preventDefault();setError('');setMessage('');
@@ -23,6 +25,18 @@ export default function Employees(){
 
  async function reset(id){
    try{const r=await api(`/users/${id}/reset-password`,{method:'POST'});setMessage(`Temporary password: ${r.temporaryPassword}`)}catch(e){setError(e.message)}
+ }
+ async function promote(employee){
+   const currentSupervisor=rows.find(r=>r.role==='supervisor'&&r.warehouse_id===employee.warehouse_id);
+   const replacementNotice=currentSupervisor?` ${currentSupervisor.full_name} will return to the worker role.`:'';
+   if(!window.confirm(`Promote ${employee.full_name} to supervisor for this warehouse?${replacementNotice}`))return;
+   setError('');setMessage('');
+   try{
+     await api(`/warehouses/${employee.warehouse_id}/supervisor`,{method:'PUT',body:JSON.stringify({userId:employee.id})});
+     setSelected({...employee,role:'supervisor'});
+     setMessage(`${employee.full_name} is now a supervisor${currentSupervisor?`; ${currentSupervisor.full_name} is now a worker`:''}`);
+     await load();
+   }catch(e){setError(e.message)}
  }
  async function removeEmployee(employee){
    if(!window.confirm(`Delete ${employee.full_name}? This action cannot be undone.`))return;
@@ -68,7 +82,11 @@ export default function Employees(){
   {selected&&<div className="drawer-backdrop" onMouseDown={()=>setSelected(null)}>
    <aside className="activity-drawer" onMouseDown={e=>e.stopPropagation()}>
     <div className="drawer-header"><div><span className="eyebrow">{selected.role}</span><h2>{selected.full_name}</h2><p>{selected.username}</p></div><button className="icon-button" onClick={()=>setSelected(null)}>×</button></div>
-    <div className="drawer-actions"><button onClick={()=>reset(selected.id)}>Reset password</button><button className="danger" onClick={()=>removeEmployee(selected)}>Delete employee</button></div>
+    <div className="drawer-actions">
+     {selected.role==='worker'&&<button onClick={()=>promote(selected)}>Promote to supervisor</button>}
+     <button onClick={()=>reset(selected.id)}>Reset password</button>
+     <button className="danger" onClick={()=>removeEmployee(selected)}>Delete employee</button>
+    </div>
     {!activity?<div className="loading-state">Loading activity...</div>:<>
       <section className="activity-section"><h3>Stock movements</h3>{activity.movements.length?activity.movements.map(item=><div className="activity-item" key={item.id}><span className={item.type==='IN'?'movement-in':'movement-out'}>{item.type}</span><div><strong>{item.product_name}</strong><p>{item.quantity} units · {item.warehouse_name}</p></div><time>{new Date(item.created_at).toLocaleString()}</time></div>):<p className="empty-copy">No stock movements</p>}</section>
       <section className="activity-section"><h3>Transfers</h3>{activity.transfers.length?activity.transfers.map(item=><div className="activity-item" key={item.id}><span className="activity-type">TR</span><div><strong>{item.product_name}</strong><p>{item.requesting_name} ↔ {item.supplying_name} · {item.status}</p></div><time>{new Date(item.updated_at).toLocaleString()}</time></div>):<p className="empty-copy">No transfer activity</p>}</section>

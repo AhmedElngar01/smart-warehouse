@@ -1,10 +1,20 @@
-import { NavLink, Link, Outlet } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { NavLink, Outlet } from 'react-router-dom';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import { api } from '../api/client';
+import ChangePassword from '../pages/ChangePassword';
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const location = useLocation();
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationError, setNotificationError] = useState('');
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const userId = user?.id;
+  const canViewNotifications = user?.role === 'admin' || user?.role === 'supervisor';
   const links = user?.role === 'admin'
     ? [
       ['/admin','Overview','01'],
@@ -27,6 +37,41 @@ export default function Layout() {
       ]
       : [['/worker','Stock movement','01']];
   const activeLabel = [...links].reverse().find(([to]) => location.pathname === to || location.pathname.startsWith(`${to}/`))?.[1] || 'Workspace';
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const data = await api('/notifications');
+      setNotifications(data.notifications);
+      setUnreadCount(data.unread_count);
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(error.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!userId || !canViewNotifications) return undefined;
+    loadNotifications();
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') loadNotifications();
+    }, 5000);
+    return () => window.clearInterval(interval);
+  }, [userId, canViewNotifications, loadNotifications]);
+
+  async function markNotificationRead(notification) {
+    if (notification.read_at) return;
+    try {
+      await api(`/notifications/${notification.id}/read`, { method: 'PATCH' });
+      setNotifications(current => current.map(item =>
+        item.id === notification.id ? { ...item, read_at: new Date().toISOString() } : item
+      ));
+      setUnreadCount(count => Math.max(0, count - 1));
+      setNotificationError('');
+    } catch (error) {
+      setNotificationError(error.message);
+    }
+  }
+
   return <div className="app">
     <aside className="sidebar">
       <div className="sidebar-brand">
@@ -50,7 +95,52 @@ export default function Layout() {
     <main className="workspace">
       <header className="topbar">
         <div><span className="topbar-kicker">{user?.company_name || 'Smart operations'}</span><strong>{activeLabel}</strong></div>
-        <Link className="topbar-action" to="/change-password">Change password</Link>
+        <div className="topbar-tools">
+          {canViewNotifications && <div className="notification-wrap">
+            <button
+              className="notification-trigger"
+              type="button"
+              aria-label={`Notifications, ${unreadCount} unread`}
+              aria-expanded={notificationsOpen}
+              onClick={() => {
+                const nextOpen = !notificationsOpen;
+                setNotificationsOpen(nextOpen);
+                setNotificationError('');
+                if (nextOpen) loadNotifications();
+              }}
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+              {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? '9+' : unreadCount}</span>}
+            </button>
+            {notificationsOpen && <section className="notification-panel" aria-label="Notifications">
+              <div className="notification-panel-header">
+                <strong>Notifications</strong>
+                <span>{unreadCount} unread</span>
+              </div>
+              {notificationError && <p className="notification-error">{notificationError}</p>}
+              {notifications.length ? <div className="notification-list">
+                {notifications.map(notification => <button
+                  type="button"
+                  className={`notification-item${notification.read_at ? '' : ' unread'}`}
+                  key={notification.id}
+                  onClick={() => markNotificationRead(notification)}
+                >
+                  <span className="notification-dot"/>
+                  <span className="notification-copy">
+                    <strong>{notification.product_name} reached its minimum stock level</strong>
+                    <span>{notification.quantity} remaining · minimum {notification.min_stock}</span>
+                    <span>{notification.warehouse_name} · {new Date(notification.created_at).toLocaleString()}</span>
+                  </span>
+                </button>)}
+              </div> : <p className="notification-empty">No stock alerts yet.</p>}
+            </section>}
+          </div>}
+          <button className="topbar-action" type="button" onClick={() => setPasswordDialogOpen(true)}>Change password</button>
+          {passwordDialogOpen && <ChangePassword
+            onDismiss={() => setPasswordDialogOpen(false)}
+            onComplete={() => setPasswordDialogOpen(false)}
+          />}
+        </div>
       </header>
       <div className="workspace-content"><Outlet /></div>
     </main>

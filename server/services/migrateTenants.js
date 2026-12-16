@@ -42,6 +42,24 @@ async function migrateTenants() {
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
   )`);
 
+  await pool.query(`CREATE TABLE IF NOT EXISTS stock_notifications (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    company_id INT NOT NULL,
+    warehouse_id INT NOT NULL,
+    product_id INT NOT NULL,
+    user_id INT NOT NULL,
+    quantity INT NOT NULL,
+    min_stock INT NOT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    read_at TIMESTAMP NULL DEFAULT NULL,
+    KEY idx_stock_notifications_user_created (user_id, created_at),
+    KEY idx_stock_notifications_user_read (user_id, read_at),
+    CONSTRAINT fk_stock_notifications_company FOREIGN KEY (company_id) REFERENCES companies(id) ON DELETE CASCADE,
+    CONSTRAINT fk_stock_notifications_warehouse FOREIGN KEY (warehouse_id) REFERENCES warehouses(id) ON DELETE CASCADE,
+    CONSTRAINT fk_stock_notifications_product FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE CASCADE,
+    CONSTRAINT fk_stock_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  ) ENGINE=InnoDB`);
+
   for (const table of ['warehouses', 'users', 'products']) {
     if (!await hasColumn(table, 'company_id')) {
       await pool.query(`ALTER TABLE \`${table}\` ADD COLUMN company_id INT NULL`);

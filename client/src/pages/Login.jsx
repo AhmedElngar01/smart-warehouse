@@ -34,7 +34,7 @@ export default function Login() {
         navigate('/admin',{replace:true});
       }else{
         const user=await login(username,password);
-        navigate(user.must_change_password?'/change-password':`/${user.role}`);
+        navigate(Number(user.must_change_password) === 1 ? '/change-password' : `/${user.role}`);
       }
     }catch(e){setError(e.message);}
     finally{setSubmitting(false);}

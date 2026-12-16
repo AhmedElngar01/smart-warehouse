@@ -1,6 +1,10 @@
 const pool = require('../config/db');
 const { httpError } = require('../middleware/error');
 
+function reachedMinimum(previousQuantity, nextQuantity, minStock) {
+  return minStock > 0 && previousQuantity > minStock && nextQuantity <= minStock;
+}
+
 async function applyMovement({ warehouseId, productId, type, quantity, userId, note, reference, connection }) {
   const ownConnection = !connection;
   const conn = connection || await pool.getConnection();
@@ -18,10 +22,11 @@ async function applyMovement({ warehouseId, productId, type, quantity, userId, n
       throw httpError(404, 'Warehouse or product not found');
     }
     const [rows] = await conn.query(
-      'SELECT quantity FROM warehouse_stock WHERE warehouse_id=? AND product_id=? FOR UPDATE',
+      'SELECT quantity,min_stock FROM warehouse_stock WHERE warehouse_id=? AND product_id=? FOR UPDATE',
       [warehouseId, productId]
     );
     let quantityNow = rows.length ? Number(rows[0].quantity) : 0;
+    const minStock = rows.length ? Number(rows[0].min_stock) : 0;
     if (type === 'OUT' && quantityNow < quantity) throw httpError(409, 'Insufficient stock');
     const nextQuantity = type === 'IN' ? quantityNow + quantity : quantityNow - quantity;
     await conn.query(
@@ -32,6 +37,22 @@ async function applyMovement({ warehouseId, productId, type, quantity, userId, n
       'INSERT INTO stock_movements (warehouse_id, product_id, type, quantity, user_id, note, reference) VALUES (?, ?, ?, ?, ?, ?, ?)',
       [warehouseId, productId, type, quantity, userId, note || null, reference || null]
     );
+    if (reachedMinimum(quantityNow, nextQuantity, minStock)) {
+      const [recipients] = await conn.query(
+        `SELECT id FROM users
+         WHERE company_id=? AND active=1
+           AND (role='admin' OR (role='supervisor' AND warehouse_id=?))`,
+        [owners[0].warehouse_company, warehouseId]
+      );
+      for (const recipient of recipients) {
+        await conn.query(
+          `INSERT INTO stock_notifications
+           (company_id,warehouse_id,product_id,user_id,quantity,min_stock)
+           VALUES (?,?,?,?,?,?)`,
+          [owners[0].warehouse_company, warehouseId, productId, recipient.id, nextQuantity, minStock]
+        );
+      }
+    }
     if (ownConnection) await conn.commit();
     return { quantity: nextQuantity };
   } catch (error) {
@@ -42,4 +63,4 @@ async function applyMovement({ warehouseId, productId, type, quantity, userId, n
   }
 }
 
-module.exports = { applyMovement };
+module.exports = { applyMovement, reachedMinimum };

@@ -2,34 +2,41 @@ import { useEffect,useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../api/client';
 import { ErrorBox,StatusBadge } from '../../components/Common';
+import { usePolling } from '../../usePolling';
 import { Chart as ChartJS,CategoryScale,LinearScale,BarElement,LineElement,PointElement,Tooltip,Legend } from 'chart.js';
 import { Bar,Line } from 'react-chartjs-2';
 ChartJS.register(CategoryScale,LinearScale,BarElement,LineElement,PointElement,Tooltip,Legend);
 
 export function SupervisorDashboard(){
- const {user}=useAuth();const [d,setD]=useState(null);
- useEffect(()=>{api(`/dashboard/warehouse/${user.warehouse_id}`).then(setD)},[user.warehouse_id]);
- if(!d)return <div className="page"><div className="page-heading"><div><span className="eyebrow">Warehouse</span><h1>Overview</h1></div></div><div className="loading-state">Loading dashboard...</div></div>;
- return <div className="page"><div className="page-heading"><div><span className="eyebrow">Warehouse</span><h1>Overview</h1></div></div><div className="cards"><div className="card">Products<strong>{d.summary.products}</strong></div><div className="card">Total quantity<strong>{d.summary.total}</strong></div><div className="card">Low stock<strong>{d.summary.low}</strong></div><div className="card">Pending requests<strong>{d.summary.pending}</strong></div></div>
+ const {user}=useAuth();const [d,setD]=useState(null),[error,setError]=useState('');
+ async function load(){setD(await api(`/dashboard/warehouse/${user.warehouse_id}`));setError('')}
+ useEffect(()=>{load().catch(e=>setError(e.message))},[user.warehouse_id]);
+ usePolling(load,e=>setError(e.message),5000);
+ if(!d)return <div className="page"><div className="page-heading"><div><span className="eyebrow">Warehouse</span><h1>Overview</h1></div></div><ErrorBox error={error}/><div className="loading-state">Loading dashboard...</div></div>;
+ return <div className="page"><div className="page-heading"><div><span className="eyebrow">Warehouse</span><h1>Overview</h1></div></div><ErrorBox error={error}/><div className="cards"><div className="card">Products<strong>{d.summary.products}</strong></div><div className="card">Total quantity<strong>{d.summary.total}</strong></div><div className="card">Low stock<strong>{d.summary.low}</strong></div><div className="card">Pending requests<strong>{d.summary.pending}</strong></div></div>
  <div className="grid charts"><div className="card"><h3>Current stock</h3><Bar data={{labels:d.stock.map(x=>x.name),datasets:[{label:'Quantity',data:d.stock.map(x=>x.quantity),backgroundColor:'#3b82f6'}]}}/></div><div className="card"><h3>Worker activity</h3><Bar data={{labels:d.workers.map(x=>x.name),datasets:[{label:'Movements',data:d.workers.map(x=>x.movements),backgroundColor:'#22c55e'}]}}/></div></div>
  <h3>Low stock</h3><div className="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Minimum</th></tr></thead><tbody>{d.low.map((x,i)=><tr className="low" key={i}><td>{x.name}</td><td>{x.quantity}</td><td>{x.min_stock}</td></tr>)}</tbody></table></div></div>;
 }
 
 export function SupervisorStock(){
  const {user}=useAuth();const [stock,setStock]=useState([]),[products,setProducts]=useState([]),[error,setError]=useState('');
- async function load(){setStock(await api(`/warehouses/${user.warehouse_id}/stock`));setProducts(await api('/products'))}useEffect(()=>{load()},[user.warehouse_id]);
- async function move(productId,type,quantity,note){try{await api('/stock/movements',{method:'POST',body:JSON.stringify({warehouseId:user.warehouse_id,productId:Number(productId),type,quantity:Number(quantity),note})});load()}catch(e){setError(e.message)}}
- async function min(productId,value){try{await api(`/warehouses/${user.warehouse_id}/stock/${productId}`,{method:'PUT',body:JSON.stringify({min_stock:Number(value)})});load()}catch(e){setError(e.message)}}
+ async function refreshStock(){setStock(await api(`/warehouses/${user.warehouse_id}/stock`))}
+ async function load(){setProducts(await api('/products'));await refreshStock()}
+ useEffect(()=>{load().catch(e=>setError(e.message))},[user.warehouse_id]);
+ usePolling(refreshStock,e=>setError(e.message),5000);
+ async function move(productId,type,quantity,note){setError('');try{await api('/stock/movements',{method:'POST',body:JSON.stringify({warehouseId:user.warehouse_id,productId:Number(productId),type,quantity:Number(quantity),note})});await refreshStock()}catch(e){setError(e.message)}}
+ async function min(productId,value){setError('');try{await api(`/warehouses/${user.warehouse_id}/stock/${productId}`,{method:'PUT',body:JSON.stringify({min_stock:Number(value)})});await refreshStock()}catch(e){setError(e.message)}}
  const [productId,setProductId]=useState(''),[type,setType]=useState('IN'),[quantity,setQuantity]=useState(1),[note,setNote]=useState('');
  return <div><h1>Own Warehouse Stock</h1><ErrorBox error={error}/><form className="inline" onSubmit={e=>{e.preventDefault();move(productId,type,quantity,note)}}><select value={productId} onChange={e=>setProductId(e.target.value)} required><option value="">Product</option>{products.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select><select value={type} onChange={e=>setType(e.target.value)}><option>IN</option><option>OUT</option></select><input type="number" min="1" value={quantity} onChange={e=>setQuantity(e.target.value)} required/><input placeholder="Note" value={note} onChange={e=>setNote(e.target.value)}/><button>Record</button></form>
  <div className="table-wrap"><table><thead><tr><th>Product</th><th>Quantity</th><th>Minimum</th><th>Low</th></tr></thead><tbody>{stock.map(s=><tr className={s.low_stock?'low':''} key={s.product_id}><td>{s.name}</td><td>{s.quantity}</td><td><input type="number" min="0" defaultValue={s.min_stock} onBlur={e=>min(s.product_id,e.target.value)} /></td><td>{s.low_stock?'Yes':'No'}</td></tr>)}</tbody></table></div></div>;
 }
 
 export function WorkersActivity(){
- const {user}=useAuth();const [rows,setRows]=useState([]),[users,setUsers]=useState([]),[worker,setWorker]=useState(''),[from,setFrom]=useState('');
- async function load(){const params=new URLSearchParams();if(worker)params.set('user_id',worker);if(from)params.set('from',from);setRows(await api(`/warehouses/${user.warehouse_id}/movements?${params}`));const wh=await api(`/warehouses/${user.warehouse_id}`);setUsers(wh.employees||[])}
- useEffect(()=>{load()},[worker,from,user.warehouse_id]);
- return <div><h1>Workers Activity</h1><form className="inline"><select value={worker} onChange={e=>setWorker(e.target.value)}><option value="">All workers</option>{users.map(u=><option key={u.id} value={u.id}>{u.full_name}</option>)}</select><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></form>
+ const {user}=useAuth();const [rows,setRows]=useState([]),[users,setUsers]=useState([]),[worker,setWorker]=useState(''),[from,setFrom]=useState(''),[error,setError]=useState('');
+ async function load(){const params=new URLSearchParams();if(worker)params.set('user_id',worker);if(from)params.set('from',from);setRows(await api(`/warehouses/${user.warehouse_id}/movements?${params}`));const wh=await api(`/warehouses/${user.warehouse_id}`);setUsers(wh.employees||[]);setError('')}
+ useEffect(()=>{load().catch(e=>setError(e.message))},[worker,from,user.warehouse_id]);
+ usePolling(load,e=>setError(e.message),5000);
+ return <div><h1>Workers Activity</h1><ErrorBox error={error}/><form className="inline"><select value={worker} onChange={e=>setWorker(e.target.value)}><option value="">All workers</option>{users.map(u=><option key={u.id} value={u.id}>{u.full_name}</option>)}</select><input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></form>
  <div className="table-wrap"><table><thead><tr><th>Date</th><th>User</th><th>Product</th><th>Type</th><th>Quantity</th><th>Note</th></tr></thead><tbody>{rows.map(r=><tr key={r.id}><td>{r.created_at}</td><td>{r.full_name}</td><td>{r.product_name}</td><td>{r.type}</td><td>{r.quantity}</td><td>{r.note}</td></tr>)}</tbody></table></div></div>;
 }
 

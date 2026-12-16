@@ -9,7 +9,7 @@ export async function api(path, options = {}) {
   const text = await response.text();
   let data = text ? JSON.parse(text) : {};
   if (!response.ok) {
-    if (response.status === 401) {
+    if (response.status === 401 && path !== '/auth/login') {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
       window.location.href = '/login';

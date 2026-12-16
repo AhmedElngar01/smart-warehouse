@@ -1,6 +1,7 @@
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import { RequireRole } from './auth/RequireRole';
+import { useAuth } from './auth/AuthContext';
 import Login from './pages/Login';
 import ChangePassword from './pages/ChangePassword';
 import AdminDashboard from './pages/admin/Dashboard';
@@ -16,12 +17,20 @@ function FirstPage(){
  return <Navigate to="/login" replace/>;
 }
 
+function PasswordChangePage() {
+ const { user } = useAuth();
+ const navigate = useNavigate();
+ if (!user) return <Navigate to="/login" replace/>;
+ const returnToWorkspace = () => navigate(`/${user.role}`, { replace: true });
+ return <div className="password-page-shell"><ChangePassword onDismiss={returnToWorkspace} onComplete={returnToWorkspace}/></div>;
+}
+
 export default function App(){
  return <Routes>
   <Route path="/" element={<FirstPage/>}/>
   <Route path="/register" element={<Navigate to="/login?mode=signup" replace/>}/>
   <Route path="/login" element={<Login/>}/>
-  <Route path="/change-password" element={<ChangePassword/>}/>
+  <Route path="/change-password" element={<PasswordChangePage/>}/>
   <Route element={<Layout/>}>
    <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard/></RequireRole>}/>
    <Route path="/admin/warehouses" element={<RequireRole roles={['admin']}><Warehouses/></RequireRole>}/>

@@ -2,11 +2,15 @@ import { useEffect,useState } from 'react';
 import { useAuth } from '../../auth/AuthContext';
 import { api } from '../../api/client';
 import { ErrorBox } from '../../components/Common';
+import { usePolling } from '../../usePolling';
 
 export default function Record(){
  const {user}=useAuth();const [products,setProducts]=useState([]),[stock,setStock]=useState([]),[movements,setMovements]=useState([]),[form,setForm]=useState({productId:'',type:'IN',quantity:1,note:''}),[error,setError]=useState('');
- async function load(){setProducts(await api('/products'));setStock(await api(`/warehouses/${user.warehouse_id}/stock`));setMovements(await api('/stock/my-movements'))}useEffect(()=>{load()},[user.warehouse_id]);
- async function submit(e){e.preventDefault();setError('');try{await api('/stock/movements',{method:'POST',body:JSON.stringify({...form,productId:Number(form.productId),quantity:Number(form.quantity)})});setForm({...form,quantity:1,note:''});load()}catch(e){setError(e.message)}}
+ async function refreshStock(){const [nextStock,nextMovements]=await Promise.all([api(`/warehouses/${user.warehouse_id}/stock`),api('/stock/my-movements')]);setStock(nextStock);setMovements(nextMovements)}
+ async function load(){setProducts(await api('/products'));await refreshStock()}
+ useEffect(()=>{load().catch(e=>setError(e.message))},[user.warehouse_id]);
+ usePolling(refreshStock,e=>setError(e.message),5000);
+ async function submit(e){e.preventDefault();setError('');try{await api('/stock/movements',{method:'POST',body:JSON.stringify({...form,productId:Number(form.productId),quantity:Number(form.quantity)})});setForm({...form,quantity:1,note:''});await refreshStock()}catch(e){setError(e.message)}}
  return <div className="page"><div className="page-heading"><div><span className="eyebrow">Warehouse operations</span><h1>Stock movement</h1></div></div>
  <ErrorBox error={error}/>
  <form className="panel form-grid" onSubmit={submit}>

@@ -44,7 +44,7 @@ function validate(schema, body) {
 
 function publicUser(row) {
   const { password_hash, ...user } = row;
-  return user;
+  return { ...user, must_change_password: Number(user.must_change_password) === 1 ? 1 : 0 };
 }
 
 app.get('/api/health', async (req, res) => {
@@ -101,7 +101,7 @@ app.post('/api/auth/login', async (req, res, next) => {
     }), req.body);
     const [rows] = await pool.query('SELECT u.*,c.name company_name FROM users u JOIN companies c ON c.id=u.company_id WHERE u.username=?', [username]);
     if (!rows.length || !rows[0].active || !(await bcrypt.compare(password, rows[0].password_hash))) {
-      throw httpError(401, 'Invalid username or password');
+      throw httpError(401, 'Invalid login details. Check your username and password and try again.');
     }
     const token = jwt.sign({ id: rows[0].id }, process.env.JWT_SECRET, { expiresIn: '8h' });
     res.json({ token, user: publicUser(rows[0]) });
@@ -159,19 +159,54 @@ async function assertCompanyProduct(req, productId) {
 
 app.get('/api/auth/me', (req, res) => res.json({ user: req.user }));
 
+app.get('/api/notifications', async (req, res, next) => {
+  try {
+    const [notifications] = await pool.query(
+      `SELECT n.id,n.warehouse_id,n.product_id,n.quantity,n.min_stock,n.created_at,n.read_at,
+              p.name product_name,w.name warehouse_name
+       FROM stock_notifications n
+       JOIN products p ON p.id=n.product_id
+       JOIN warehouses w ON w.id=n.warehouse_id
+       WHERE n.user_id=? AND n.company_id=?
+       ORDER BY n.created_at DESC LIMIT 50`,
+      [req.user.id, req.user.company_id]
+    );
+    const [[unread]] = await pool.query(
+      'SELECT COUNT(*) count FROM stock_notifications WHERE user_id=? AND company_id=? AND read_at IS NULL',
+      [req.user.id, req.user.company_id]
+    );
+    res.json({ notifications, unread_count: Number(unread.count) });
+  } catch (error) { next(error); }
+});
+
+app.patch('/api/notifications/:id/read', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT id FROM stock_notifications WHERE id=? AND user_id=? AND company_id=?',
+      [req.params.id, req.user.id, req.user.company_id]
+    );
+    if (!rows.length) throw httpError(404, 'Notification not found');
+    await pool.query(
+      'UPDATE stock_notifications SET read_at=COALESCE(read_at,CURRENT_TIMESTAMP) WHERE id=? AND user_id=?',
+      [req.params.id, req.user.id]
+    );
+    res.json({ success: true });
+  } catch (error) { next(error); }
+});
+
 app.post('/api/auth/change-password', async (req, res, next) => {
   try {
     const { currentPassword, newPassword, confirmPassword } = validate(z.object({
       currentPassword: z.string().optional(),
       newPassword: z.string().min(8),
-      confirmPassword: z.string().optional()
+      confirmPassword: z.string().min(8)
     }), req.body);
-    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
+    if (newPassword !== confirmPassword) {
       throw httpError(400, 'Password confirmation does not match');
     }
     const [rows] = await pool.query('SELECT password_hash FROM users WHERE id=?', [req.user.id]);
     if (!rows.length) throw httpError(404, 'User not found');
-    if (!req.user.must_change_password) {
+    if (Number(req.user.must_change_password) !== 1) {
       if (!currentPassword) throw httpError(400, 'Current password is required');
       if (!(await bcrypt.compare(currentPassword, rows[0].password_hash))) {
         throw httpError(400, 'Current password is incorrect');
@@ -183,7 +218,7 @@ app.post('/api/auth/change-password', async (req, res, next) => {
     const hash = await bcrypt.hash(newPassword, 12);
     await pool.query('UPDATE users SET password_hash=?, must_change_password=0 WHERE id=?', [hash, req.user.id]);
     req.user.must_change_password = 0;
-    res.json({ success: true });
+    res.json({ success: true, user: publicUser(req.user) });
   } catch (error) { next(error); }
 });
 

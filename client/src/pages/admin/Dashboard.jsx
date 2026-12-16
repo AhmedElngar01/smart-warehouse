@@ -2,14 +2,19 @@ import { useEffect,useState } from 'react';
 import { Chart as ChartJS,CategoryScale,LinearScale,BarElement,LineElement,PointElement,ArcElement,Tooltip,Legend } from 'chart.js';
 import { Bar,Doughnut,Line } from 'react-chartjs-2';
 import { api } from '../../api/client';
+import { ErrorBox } from '../../components/Common';
+import { usePolling } from '../../usePolling';
 ChartJS.register(CategoryScale,LinearScale,BarElement,LineElement,PointElement,ArcElement,Tooltip,Legend);
 
 export default function Dashboard(){
- const [data,setData]=useState(null);
- useEffect(()=>{api('/dashboard/company').then(setData).catch(()=>setData(null));},[]);
- if(!data)return <div className="page"><div className="page-heading"><div><span className="eyebrow">Operations</span><h1>Company overview</h1></div></div><div className="loading-state">Loading dashboard...</div></div>;
+ const [data,setData]=useState(null),[error,setError]=useState('');
+ async function load(){setData(await api('/dashboard/company'));setError('')}
+ useEffect(()=>{load().catch(e=>setError(e.message))},[]);
+ usePolling(load,e=>setError(e.message),5000);
+ if(!data)return <div className="page"><div className="page-heading"><div><span className="eyebrow">Operations</span><h1>Company overview</h1></div></div><ErrorBox error={error}/><div className="loading-state">Loading dashboard...</div></div>;
  const totalStock=data.stock.reduce((sum,x)=>sum+Number(x.total||0),0);
  return <div className="page"><div className="page-heading"><div><span className="eyebrow">Operations</span><h1>Company overview</h1></div></div>
+ <ErrorBox error={error}/>
  <div className="cards"><div className="card">Warehouses<strong>{data.stock.length}</strong></div><div className="card">Total stock<strong>{totalStock}</strong></div><div className="card">Low-stock items<strong>{data.low.length}</strong></div><div className="card">Active products<strong>{data.active.length}</strong></div></div>
  <div className="grid charts">
   <div className="card"><h3>Stock per warehouse</h3><Bar data={{labels:data.stock.map(x=>x.name),datasets:[{label:'Quantity',data:data.stock.map(x=>x.total),backgroundColor:'#3b82f6'}]}}/></div>

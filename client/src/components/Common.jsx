@@ -5,4 +5,4 @@ export function Table({ columns, rows, empty = 'No records' }) {
 }
 
 export function StatusBadge({ status }) { return <span className={`badge ${String(status).toLowerCase()}`}>{status}</span>; }
-export function ErrorBox({ error }) { return error ? <div className="error">{error}</div> : null; }
+export function ErrorBox({ error }) { return error ? <div className="error" role="alert" aria-live="assertive">{error}</div> : null; }
