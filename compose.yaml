@@ -36,6 +36,10 @@ services:
       ALLOW_ENV_ADMIN_BOOTSTRAP: ${ALLOW_ENV_ADMIN_BOOTSTRAP:-false}
       AWS_REGION: ${AWS_REGION:-us-east-1}
       S3_BUCKET: ${S3_BUCKET:-}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
     volumes:
       - ${DATA_DIR:-./data}/uploads:/app/server/uploads
     healthcheck:

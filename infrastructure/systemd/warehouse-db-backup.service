@@ -1,0 +1,10 @@
+[Unit]
+Description=Stockly Database Backup
+Requires=docker.service
+After=docker.service
+RequiresMountsFor=/mnt/warehouse-data
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/stockly-automation
+ExecStart=/usr/bin/bash /opt/stockly-automation/scripts/db-backup.sh

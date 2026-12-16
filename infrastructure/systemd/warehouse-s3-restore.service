@@ -1,0 +1,16 @@
+[Unit]
+Description=Stockly Automatic S3 Recovery
+Requires=docker.service
+After=docker.service
+Before=warehouse-s3-backup.service
+RequiresMountsFor=/mnt/warehouse-data
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/stockly-automation
+ExecStartPre=/usr/bin/bash /opt/stockly-automation/scripts/wait-for-s3.sh
+ExecStart=/usr/bin/bash /opt/stockly-automation/scripts/s3-restore.sh
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target
