@@ -890,13 +890,6 @@ app.post('/api/reports/export-to-s3', (req, res) => {
 });
 
 app.use('/uploads', express.static(uploadsDir));
-app.use(express.static(path.join(__dirname, '..', 'public')));
-app.get('*', (req, res, next) => {
-  if (req.path.startsWith('/api')) return next();
-  res.sendFile(path.join(__dirname, '..', 'public', 'index.html'), error => {
-    if (error) res.status(404).send('Frontend build not found');
-  });
-});
 
 app.use(errorHandler);
 

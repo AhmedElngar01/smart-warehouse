@@ -3,9 +3,11 @@
 ## Run locally
 
 1. Copy `.env.example` to `.env` and set values.
-2. Start with Docker: `docker compose up -d --build`
+2. Start the three Docker services: `docker compose up -d --build --remove-orphans`
 3. Open `http://localhost:3000`
 4. Create a company workspace from the signup tab, or sign in to an existing account.
+
+Docker runs three separate containers: `frontend` serves the React frontend and proxies API/image requests, `backend` runs Express, and `database` runs MySQL. Only the frontend port is published to the host; the API and database stay on the internal Docker network.
 
 Each signup creates a separate company workspace with its own warehouses, products, staff, and inventory. Existing database records are kept and assigned to an `Existing Company` workspace during the automatic startup migration.
 
@@ -13,10 +15,10 @@ Admins can edit existing product details and replace product images in the catal
 
 The interface adapts to phone, tablet, and desktop sizes; navigation remains touch-scrollable on phones and wide tables scroll within their own containers.
 
-Development mode:
+Development mode (the Vite frontend proxies `/api` to the Express server on port 3000):
 
 ```bash
-docker compose -f compose.yaml -f compose.dev.yaml up -d db
+docker compose -f compose.yaml -f compose.dev.yaml up -d database
 cd server && npm install && npm run dev
 cd ../client && npm install && npm run dev
 ```
