@@ -1,0 +1,10 @@
+[Unit]
+Description=Stockly S3 Backup
+Requires=docker.service
+After=docker.service
+RequiresMountsFor=/mnt/warehouse-data
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/stockly-automation
+ExecStart=/usr/bin/bash /opt/stockly-automation/scripts/s3-backup.sh

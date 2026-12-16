@@ -1,0 +1,10 @@
+[Unit]
+Description=Stockly S3 Backup Every 5 Minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+Unit=warehouse-s3-backup.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+[Unit]
+Description=Stockly Database Backup Every 10 Minutes
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=10min
+Unit=warehouse-db-backup.service
+
+[Install]
+WantedBy=timers.target

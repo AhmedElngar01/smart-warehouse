@@ -8,3 +8,23 @@ scripts
 *.md
 client/node_modules
 server/node_modules
+
+# Security and backup exclusions
+.env.*
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+.aws/
+backups/
+**/*.backup
+**/*.backup-*
+**/*.bak
+**/*.sql.gz
+**/*.dump
+**/*.log
+infrastructure/
+**/*.vmdk
+**/*.vmx
+**/*.vmem
+**/*.nvram

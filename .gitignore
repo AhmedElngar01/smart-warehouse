@@ -3,3 +3,30 @@ node_modules/
 data/
 dist/
 *.pem
+
+# Environment and credentials
+.env.*
+!.env.example
+*.key
+*.pem
+.aws/
+
+# Runtime data and backups
+backups/
+*.backup
+*.backup-*
+*.bak
+*.sql.gz
+*.dump
+*.log
+
+# Virtual machines
+*.vmdk
+*.vmx
+*.vmem
+*.nvram
+*.vmsn
+
+# Temporary files
+__pycache__/
+*.tmp
