@@ -1,0 +1,10 @@
+[Unit]
+Description=Run Stockly Cloud Backup Every Hour
+
+[Timer]
+OnBootSec=3min
+OnUnitActiveSec=1h
+Unit=stockly-cloud-backup.service
+
+[Install]
+WantedBy=timers.target

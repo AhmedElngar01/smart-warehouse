@@ -30,3 +30,8 @@ backups/
 # Temporary files
 __pycache__/
 *.tmp
+
+# Real AWS deployment configuration
+scripts/aws-real/config.env
+
+scripts/aws-real/resources.env
