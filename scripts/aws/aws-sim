@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+unset AWS_PROFILE AWS_DEFAULT_PROFILE
+unset AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
+
+export AWS_ACCESS_KEY_ID=test
+export AWS_SECRET_ACCESS_KEY=test
+export AWS_DEFAULT_REGION=us-east-1
+export AWS_REGION=us-east-1
+export AWS_EC2_METADATA_DISABLED=true
+export AWS_PAGER=""
+
+PORT="${STOCKLY_SIM_PORT:-5000}"
+
+case "$PORT" in
+    5000|5001)
+        ;;
+    *)
+        echo "ERROR: Invalid simulation port"
+        exit 1
+        ;;
+esac
+
+for ARG in "$@"; do
+    case "$ARG" in
+        --endpoint-url|--endpoint-url=*)
+            echo "ERROR: Custom endpoints are not allowed"
+            exit 1
+            ;;
+    esac
+done
+
+exec aws "$@" \
+  --endpoint-url "http://127.0.0.1:$PORT" \
+  --region us-east-1
