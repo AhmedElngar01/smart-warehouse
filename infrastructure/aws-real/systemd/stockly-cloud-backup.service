@@ -1,0 +1,15 @@
+[Unit]
+Description=Stockly Automated AWS Cloud Backup
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+RequiresMountsFor=/mnt/warehouse-data
+
+[Service]
+EnvironmentFile=/etc/stockly/cloud-backup.env
+Type=oneshot
+User=root
+WorkingDirectory=/opt/stockly-cloud
+ExecStart=/bin/bash /opt/stockly-cloud/scripts/aws-cloud-backup.sh
+TimeoutStartSec=300
+UMask=0077

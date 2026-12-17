@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export AWS_PAGER=""
+export AWS_IGNORE_CONFIGURED_ENDPOINT_URLS=true
+
+unset AWS_ENDPOINT_URL
+unset AWS_ENDPOINT_URL_EC2
+unset AWS_ENDPOINT_URL_S3
+unset AWS_ENDPOINT_URL_STS
+
+exec aws --region us-east-1 "$@"

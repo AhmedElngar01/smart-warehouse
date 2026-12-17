@@ -1,0 +1,27 @@
+{
+  "Rules": [
+    {
+      "ID": "StocklyDatabaseBackupRetention",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "backups/database/"
+      },
+      "Expiration": {
+        "Days": 30
+      },
+      "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 7
+      }
+    },
+    {
+      "ID": "StocklyExpiredDeleteMarkerCleanup",
+      "Status": "Enabled",
+      "Filter": {
+        "Prefix": "backups/database/"
+      },
+      "Expiration": {
+        "ExpiredObjectDeleteMarker": true
+      }
+    }
+  ]
+}
