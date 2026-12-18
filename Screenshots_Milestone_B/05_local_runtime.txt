@@ -1,0 +1,20 @@
+NAMES                    STATUS
+stockly-aws-fresh-test   Up 4 minutes
+stockly-aws-simulator    Up 32 minutes
+frontend                 Up 38 minutes (healthy)
+backend                  Up 38 minutes (healthy)
+localstack               Up 38 minutes (healthy)
+database                 Up 38 minutes (healthy)
+donia@donia-VMware-Virtual-Platform:~/smart-warehouse-github$ curl -I http://localhost:3000
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 17 Dec 2026 12:45:12 GMT
+Content-Type: text/html
+Content-Length: 359
+Last-Modified: Wed, 16 Dec 2026 18:12:07 GMT
+Connection: keep-alive
+ETag: "6b22d477-167"
+Accept-Ranges: bytes
+
+donia@donia-VMware-Virtual-Platform:~/smart-warehouse-github$ free -h
+               total        used        free      shared  buff/cache   available

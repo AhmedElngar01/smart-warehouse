@@ -1,0 +1,20 @@
+NAME       IMAGE                      COMMAND                  SERVICE    CREATED              STATUS                        PORTS
+backend    smart-warehouse-backend    "docker-entrypoint.s…"   backend    29 seconds ago       Up 18 seconds (healthy)       3000/tcp
+database   mysql:8.0                  "docker-entrypoint.s…"   database   About a minute ago   Up About a minute (healthy)   3306/tcp, 33060/tcp
+frontend   smart-warehouse-frontend   "/docker-entrypoint.…"   frontend   18 seconds ago       Up 12 seconds (healthy)       0.0.0.0:80->80/tcp, [::]:80->80/tcp
+ubuntu@ip-10-0-1-158:~/smart-warehouse$ docker compose up -d --build --wait backend
+               total        used        free      shared  buff/cache   available
+Mem:           1.9Gi       991Mi       286Mi       2.4Mi       836Mi       913Mi
+Swap:          2.0Gi       4.6Mi       2.0Gi
+ubuntu@ip-10-0-1-158:~/smart-warehouse$ curl -I http://localhost
+HTTP/1.1 200 OK
+Server: nginx/1.27.5
+Date: Thu, 17 Dec 2026 14:24:18 GMT
+Content-Type: text/html
+Content-Length: 359
+Last-Modified: Thu, 17 Dec 2026 14:23:18 GMT
+Connection: keep-alive
+ETag: "6b23f056-167"
+Accept-Ranges: bytes
+
+ubuntu@ip-10-0-1-158:~/smart-warehouse$ 

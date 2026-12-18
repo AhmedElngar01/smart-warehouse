@@ -1,0 +1,4 @@
+Recorded observations, not raw terminal output:
+16 Dec: local stock IN and OUT, three products, three warehouses; dashboard after Linux migration: 40 units, two low-stock items.
+17 Dec: AWS dashboard: three products, three warehouses, 891 units, one low-stock item.
+Original source archive commit: 6c94b5e61726353010f10d3db398c5874b1afecb. Later integrated main commit observed: 647d832.
