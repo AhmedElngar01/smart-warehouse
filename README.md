@@ -46,17 +46,14 @@ docker compose logs -f frontend backend database
 
 ## Local test accounts
 
-These credentials are for the existing local test database only. They are not created automatically for a fresh database.
+Create a company workspace through the application
+and provision test users with the required roles.
 
-| Role | Username | Password |
-| --- | --- | ---|
-| Admin | `admin` | `12345678` |
-| Supervisor | `demo.supervisor.1` | `12345678` |
-| Supervisor | `demo.supervisor.2` | `12345678` |
-| Worker | `demo.worker.1` | `12345678` |
-| Worker | `demo.worker.2` | `12345678` |
+Existing test accounts depend on the local database.
+They are not automatically created on fresh deployments.
 
-Test passwords are not stored in the repository. Set them locally and never reuse test credentials for production accounts.
+Use unique passwords and never reuse demonstration
+credentials in cloud or production environments.
 
 ## Development
 
@@ -115,3 +112,110 @@ The demo seed command is intended for development and testing only. It refuses t
 cd server
 npm run seed:demo
 ```
+
+
+---
+
+## Cloud Computing Project
+
+Course: CSE363 - Cloud Computing
+
+Stockly demonstrates the deployment and operation
+of a containerized three-tier application across
+local, virtualized, simulated cloud and real AWS
+environments.
+
+### Deployment Environments
+
+| Environment | Status |
+|---|---|
+| Windows Docker | Verified |
+| Ubuntu VMware | Verified |
+| AWS infrastructure simulation | Verified |
+| Real AWS EC2 deployment | Verified |
+| Persistent EBS storage | Verified |
+| Private S3 object storage | Verified |
+| Automated cloud backups | Verified |
+| EBS snapshot recovery | Verified |
+| Operational failure recovery | Verified |
+
+### Real AWS Architecture
+
+- Ubuntu EC2 t3.small instance.
+- AWS region: us-east-1.
+- Custom VPC with public and private subnets.
+- Restricted SSH and public HTTP access.
+- Three-tier Docker Compose application.
+- Encrypted 10 GiB gp3 data volume.
+- Private, encrypted and versioned S3 storage.
+- EC2 instance profile using AWS Academy LabRole.
+- IMDSv2 required.
+- Automated database backups using systemd.
+
+### Final Validation Results
+
+| Validation | Result |
+|---|---|
+| Required project test categories | 8/8 passed |
+| Real AWS infrastructure checks | 22/22 passed |
+| Network and storage security checks | 9/9 passed |
+| Worker API authorization checks | 7/7 passed |
+| EBS snapshot recovery | Passed |
+| Operational failure recovery | Passed |
+| Docker engineering comparison | Passed |
+
+Validation completed on December 18, 2026.
+
+### Engineering Experiment
+
+The frontend multi-stage Docker build was compared
+with an experimental single-stage build.
+
+| Build | Image Size |
+|---|---:|
+| Single-stage | 294 MB |
+| Multi-stage | 74.2 MB |
+| Size reduction | 74.76% |
+
+Both builds successfully served the frontend and
+communicated with the backend and database.
+
+### Documentation
+
+| Document | Description |
+|---|---|
+| [Architecture](docs/ARCHITECTURE.md) | System architecture |
+| [Local deployment](docs/LOCAL_DEPLOYMENT.md) | Local and VMware setup |
+| [AWS simulation](docs/AWS_SIMULATION.md) | Simulated infrastructure |
+| [Real AWS deployment](docs/AWS_REAL_DEPLOYMENT.md) | Cloud deployment |
+| [AWS automation](docs/AWS_REAL_AUTOMATION.md) | Operational automation |
+| [Backup and recovery](docs/BACKUP_RECOVERY.md) | Storage and recovery |
+| [Security](docs/SECURITY.md) | Network, IAM and application security |
+| [Testing](docs/TESTING.md) | Validation results |
+| [Engineering decisions](docs/ENGINEERING_DECISIONS.md) | Research and experiments |
+| [Cost analysis](docs/COST_ANALYSIS.md) | AWS cost and budget |
+| [Safe teardown](docs/TEARDOWN.md) | Resource cleanup |
+
+### Quick Health Verification
+
+    docker compose ps
+    curl -fsS http://localhost/api/health
+
+For the default local deployment, use port 3000
+instead of port 80.
+
+### Deployment Limitations
+
+This project is an educational cloud deployment,
+not a production-certified service.
+
+- HTTPS is not configured.
+- AWS Academy provides the IAM role.
+- The private subnet is provisioned but unused.
+- Real AWS provisioning includes manual steps.
+- Fresh-host installer validation remains outstanding.
+- Independent disaster recovery and load testing
+  remain outside the completed test scope.
+
+AWS public IP addresses may change after instance
+stop and start operations.
