@@ -36,6 +36,9 @@ export default function Layout() {
         ['/supervisor/purchase-orders','Purchase orders','09']
       ]
       : [['/worker','Stock movement','01']];
+  if (Number(user?.company_id) === 2) {
+    links.push(['/ai-assistant','AI Assistant','AI']);
+  }
   const activeLabel = [...links].reverse().find(([to]) => location.pathname === to || location.pathname.startsWith(`${to}/`))?.[1] || 'Workspace';
 
   const loadNotifications = useCallback(async () => {

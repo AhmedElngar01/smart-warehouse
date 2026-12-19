@@ -1,0 +1,38 @@
+flowchart TD
+    Browser["Stockly Web Browser"]
+    Codex["OpenAI Codex CLI"]
+    Claude["Claude Custom Connector"]
+    Gemini["Google Gemini API"]
+    S3["AWS S3 Private Bucket"]
+
+    subgraph AWS["AWS EC2 - Stockly"]
+        Caddy["Caddy HTTPS :443"]
+        Frontend["React / Nginx :8080"]
+        subgraph MCPContainer["MCP Container :3100"]
+            Agent["AI Agent"]
+            MCP["MCP Server - 5 Tools"]
+            Approval["Human Approval Manager"]
+        end
+        Backend["Express Backend API :3000"]
+        DB["MySQL :3306"]
+        EBS["Persistent EBS Storage"]
+    end
+
+    Browser -->|"HTTPS"| Caddy
+    Codex -->|"HTTPS / Bearer JWT"| Caddy
+    Claude -->|"HTTPS / Bearer JWT"| Caddy
+
+    Caddy -->|"/"| Frontend
+    Caddy -->|"/api/ai/*"| Agent
+    Caddy -->|"/mcp"| MCP
+
+    Agent <-->|"LLM function calling"| Gemini
+    Agent -->|"Runtime tool discovery"| MCP
+    Agent --> Approval
+    Approval -->|"Single-use execution grant"| MCP
+
+    Frontend --> Backend
+    MCP -->|"Authenticated REST API"| Backend
+    Backend -->|"RBAC and tenant isolation"| DB
+    DB --> EBS
+    Backend -->|"IAM role"| S3

@@ -1,0 +1,19 @@
+{
+  "name": "stockly-mcp-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Secure MCP integration for Stockly Warehouse",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "express": "4.22.3",
+    "zod": "4.6.7"
+  }
+}

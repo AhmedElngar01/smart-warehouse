@@ -1,3 +1,4 @@
+import AIAssistant from './pages/AIAssistant';
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import { RequireRole } from './auth/RequireRole';
@@ -32,6 +33,7 @@ export default function App(){
   <Route path="/login" element={<Login/>}/>
   <Route path="/change-password" element={<PasswordChangePage/>}/>
   <Route element={<Layout/>}>
+   <Route path="/ai-assistant" element={<RequireRole roles={['admin','supervisor','worker']}><AIAssistant/></RequireRole>}/>
    <Route path="/admin" element={<RequireRole roles={['admin']}><AdminDashboard/></RequireRole>}/>
    <Route path="/admin/warehouses" element={<RequireRole roles={['admin']}><Warehouses/></RequireRole>}/>
    <Route path="/admin/warehouses/:id" element={<RequireRole roles={['admin']}><WarehouseDetail/></RequireRole>}/>

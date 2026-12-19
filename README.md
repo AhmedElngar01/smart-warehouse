@@ -232,3 +232,20 @@ The AWS deployment supports HTTPS through Caddy and DuckDNS.
 
 See [HTTPS Deployment Guide](docs/HTTPS_DEPLOYMENT.md)
 and [HTTPS Architecture](docs/diagrams/https-architecture.mmd).
+
+## Optional AI Agent and MCP Bonus
+
+Stockly includes an optional AI assistant and secure remote
+MCP integration with five inventory tools.
+
+Validated clients:
+- Integrated Gemini AI assistant
+- OpenAI Codex
+- Claude Web custom connector
+
+Documentation:
+- [MCP Overview and Validation](docs/mcp/README.md)
+- [Deployment and Client Setup](docs/mcp/SETUP.md)
+- [MCP Architecture](docs/diagrams/mcp-architecture.mmd)
+
+The core application does not require the AI integration.
