@@ -219,3 +219,16 @@ not a production-certified service.
 
 AWS public IP addresses may change after instance
 stop and start operations.
+
+## HTTPS and Dynamic DNS
+
+The AWS deployment supports HTTPS through Caddy and DuckDNS.
+
+- Production URL: https://stockly-warehouse.duckdns.org
+- Automatic TLS certificate management.
+- HTTP-to-HTTPS redirection.
+- Internal-only frontend binding.
+- Automatic DNS updates every five minutes.
+
+See [HTTPS Deployment Guide](docs/HTTPS_DEPLOYMENT.md)
+and [HTTPS Architecture](docs/diagrams/https-architecture.mmd).
