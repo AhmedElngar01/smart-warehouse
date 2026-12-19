@@ -1,0 +1,18 @@
+flowchart TD
+    U[Browser] -->|HTTPS 443| C[Caddy Reverse Proxy]
+    U -->|HTTP 80| R[HTTPS Redirect]
+    R --> C
+    DNS[DuckDNS] -.-> C
+
+    subgraph EC2[AWS EC2 - Ubuntu]
+        C -->|127.0.0.1:8080| F[Frontend - Nginx]
+        F -->|Docker network| B[Backend - Node.js]
+        B -->|3306 internal| DB[MySQL]
+        DB --> EBS[Encrypted EBS Data Volume]
+        T[Systemd DNS Timer] --> S[DuckDNS Update Script]
+        BK[Cloud Backup Timer] --> EBS
+    end
+
+    S --> DNS
+    B --> S3[Private AWS S3 Bucket]
+    BK --> S3

@@ -1,0 +1,10 @@
+[Unit]
+Description=Update Stockly DNS every 5 minutes
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=5min
+Unit=stockly-duckdns.service
+
+[Install]
+WantedBy=timers.target
