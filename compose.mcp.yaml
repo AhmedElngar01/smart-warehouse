@@ -1,0 +1,47 @@
+services:
+  mcp:
+    build:
+      context: ./mcp-server
+    container_name: stockly-mcp
+    restart: unless-stopped
+    init: true
+
+    environment:
+      NODE_ENV: production
+      PORT: "3100"
+      STOCKLY_API_URL: http://backend:3000/api
+      MCP_ALLOWED_ORIGINS: https://stockly-warehouse.duckdns.org
+      GEMINI_MODEL: gemini-3.1-flash-lite
+      GEMINI_API_KEY_FILE: /run/secrets/gemini.key
+      AI_ALLOWED_COMPANY_ID: "${AI_ALLOWED_COMPANY_ID:-0}"
+      MCP_WRITE_COMPANY_ID: "${MCP_WRITE_COMPANY_ID:-0}"
+
+    ports:
+      - "127.0.0.1:3100:3100"
+
+    volumes:
+      - /etc/stockly/ai/gemini.key:/run/secrets/gemini.key:ro
+
+    depends_on:
+      backend:
+        condition: service_healthy
+
+    mem_limit: 256m
+    cpus: 0.5
+
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3100/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s

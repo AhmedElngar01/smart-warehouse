@@ -1,3 +1,15 @@
 stockly-warehouse.duckdns.org {
-	reverse_proxy 127.0.0.1:8080
+	@assistant path /api/ai/chat /api/ai/confirm /api/ai/cancel /mcp
+
+	handle @assistant {
+		reverse_proxy 127.0.0.1:3100 {
+			transport http {
+				response_header_timeout 600s
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8080
+	}
 }
