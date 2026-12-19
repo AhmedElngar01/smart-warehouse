@@ -12,7 +12,15 @@ services:
       - ${DATA_DIR:-./data}/mysql:/var/lib/mysql
       - ./db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test:
+        - CMD-SHELL
+        - >-
+          MYSQL_PWD="$${MYSQL_PASSWORD}"
+          mysql --protocol=TCP -h 127.0.0.1
+          -u "$${MYSQL_USER}"
+          -D "$${MYSQL_DATABASE}"
+          -e "SELECT 1" >/dev/null 2>&1
+      start_period: 30s
       interval: 5s
       timeout: 5s
       retries: 20
